@@ -1,4 +1,4 @@
-# 🎰 Stake Clone - Flask Casino Web App
+# 🎰 Gambling Casio Engine
 
 A full-stack casino-style web application inspired by modern betting platforms like Stake.  
 Built using **Flask, MySQL, and JavaScript**, featuring real-time games, animations, and a wallet system.
@@ -80,7 +80,7 @@ Where:
 ---
 
 ## 📁 Project Structure
-stake_app/
+Gambling_app/
 │
 ├── app.py # Main Flask application
 ├── db.py # Database connection
@@ -103,8 +103,8 @@ stake_app/
 
 1️⃣ Clone Repository
 ```bash
-git clone https://github.com/YOUR_USERNAME/stake-clone.git
-cd stake-clone
+git clone https://github.com/jithusunil30/betting-engine-flask.git
+cd Gambling_app
 ```
 
 2️⃣ Install Dependencies
