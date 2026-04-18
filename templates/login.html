@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+
+body{
+margin:0;
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+background: radial-gradient(circle at top, #020617, #000);
+font-family:Poppins;
+color:white;
+}
+
+/* CARD */
+.card{
+background: rgba(255,255,255,0.05);
+backdrop-filter: blur(20px);
+padding:40px;
+border-radius:20px;
+width:350px;
+text-align:center;
+animation: fadeIn 0.8s ease;
+box-shadow: 0 0 40px rgba(0,0,0,0.5);
+}
+
+/* TITLE */
+h2{
+margin-bottom:20px;
+}
+
+/* INPUT */
+input{
+width:100%;
+padding:12px;
+margin:10px 0;
+border:none;
+border-radius:10px;
+background: rgba(255,255,255,0.08);
+color:white;
+outline:none;
+transition:0.3s;
+}
+
+input:focus{
+background: rgba(255,255,255,0.12);
+box-shadow:0 0 10px #3b82f6;
+}
+
+/* BUTTON */
+.btn{
+width:100%;
+padding:12px;
+margin-top:15px;
+border:none;
+border-radius:10px;
+background:#22c55e;
+color:white;
+font-weight:600;
+cursor:pointer;
+transition:0.3s;
+}
+
+.btn:hover{
+transform:scale(1.05);
+box-shadow:0 0 15px #22c55e;
+}
+
+/* LINK BUTTON */
+.link-btn{
+display:block;
+margin-top:15px;
+padding:12px;
+border-radius:10px;
+background:#3b82f6;
+color:white;
+text-decoration:none;
+transition:0.3s;
+}
+
+.link-btn:hover{
+transform:scale(1.05);
+box-shadow:0 0 15px #3b82f6;
+}
+
+/* ERROR POPUP */
+.popup{
+position:absolute;
+top:20px;
+background:red;
+padding:10px 20px;
+border-radius:10px;
+animation:fadeIn 0.5s;
+}
+
+/* ANIMATION */
+@keyframes fadeIn{
+from{opacity:0; transform:translateY(-20px)}
+to{opacity:1;}
+}
+
+</style>
+
+</head>
+
+<body>
+
+<!-- ERROR MESSAGE -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+{% for category, msg in messages %}
+{% if category == 'login' %}
+<div class="popup">{{ msg }}</div>
+{% endif %}
+{% endfor %}
+{% endif %}
+{% endwith %}
+
+<div class="card">
+
+<h2>Welcome Back 👋</h2>
+
+<form method="POST">
+
+<input name="username" placeholder="Username" required>
+<input name="password" type="password" placeholder="Password" required>
+
+<button class="btn">Login</button>
+
+</form>
+
+<a href="/register" class="link-btn">Create Account</a>
+
+</div>
+
+</body>
+</html>

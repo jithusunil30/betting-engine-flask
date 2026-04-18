@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html>
+<head>
+<link rel="stylesheet" href="/static/style.css">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+</head>
+
+<body>
+
+<div class="dashboard">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+<h2>🎰 STAKE PRO</h2>
+
+<a onclick="show('home')">🏠 Dashboard</a>
+<a onclick="show('dice')">🎲 Dice</a>
+<a onclick="show('crash')">💥 Crash</a>
+<a onclick="show('mines')">💣 Mines</a>
+<a onclick="show('bank')">🏦 Banking</a>
+<a href="/logout">🚪 Logout</a>
+</div>
+
+
+<!-- MAIN -->
+<div class="main">
+
+<!-- HOME -->
+<div id="home" class="section">
+
+<h2 id="greet"></h2>
+
+<!-- BALANCE -->
+<div class="balance-card">
+💰 ₹<span id="balance">{{ user.balance }}</span>
+</div>
+
+<!-- STATS -->
+<div class="stats">
+<div class="stat">🔥 Wins: 0</div>
+<div class="stat">💀 Losses: 0</div>
+</div>
+
+<!-- GAMES -->
+<div class="games">
+
+<div class="game-box" onclick="show('dice')">
+🎲
+<h3>Dice</h3>
+<p>Fast betting game</p>
+</div>
+
+<div class="game-box" onclick="show('crash')">
+💥
+<h3>Crash</h3>
+<p>Multiplier explosion</p>
+</div>
+
+<div class="game-box" onclick="show('mines')">
+💣
+<h3>Mines</h3>
+<p>Risk vs reward</p>
+</div>
+
+</div>
+
+<!-- QUOTE -->
+<div class="quote">
+"Risk comes from not knowing what you're doing."
+</div>
+
+</div>
+
+<!-- 🎲 DICE -->
+<div id="dice" class="section">
+
+<h2>🎲 Dice</h2>
+
+<input id="bet" placeholder="Bet amount">
+<input id="mult" placeholder="Multiplier">
+
+<div class="dice-container">
+<div id="diceCube" class="cube">
+
+<div class="face front"><div class="pip center"></div></div>
+
+<div class="face back">
+<div class="pip tl"></div>
+<div class="pip tr"></div>
+<div class="pip bl"></div>
+<div class="pip br"></div>
+<div class="pip center"></div>
+</div>
+
+<div class="face right">
+<div class="pip tl"></div>
+<div class="pip center"></div>
+<div class="pip br"></div>
+</div>
+
+<div class="face left">
+<div class="pip tl"></div>
+<div class="pip tr"></div>
+<div class="pip bl"></div>
+<div class="pip br"></div>
+</div>
+
+<div class="face top">
+<div class="pip tl"></div>
+<div class="pip tr"></div>
+<div class="pip center"></div>
+<div class="pip bl"></div>
+<div class="pip br"></div>
+</div>
+
+<div class="face bottom">
+<div class="pip tl"></div>
+<div class="pip tr"></div>
+<div class="pip bl"></div>
+<div class="pip br"></div>
+<div class="pip ml"></div>
+<div class="pip mr"></div>
+</div>
+
+</div>
+</div>
+
+<button class="btn" onclick="playDice()">🎲 Roll</button>
+
+<h3 id="diceResult"></h3>
+
+</div>
+<!-- 💥 CRASH -->
+<div id="crash" class="section">
+
+<h2>💥 Crash</h2>
+
+<input id="crashBet" placeholder="Bet amount">
+<input id="autoCash" placeholder="Auto cashout (e.g. 2.0)">
+<h1 id="crashLive">1.00x</h1>
+<canvas id="crashGraph" width="600" height="250"></canvas>
+
+<div style="display:flex; gap:10px;">
+<button class="btn" onclick="startCrash()">Start</button>
+<button class="btn danger" onclick="cashOut()">Cashout</button>
+</div>
+
+</div>
+
+<!-- 💣 MINES -->
+<div id="mines" class="section">
+<h2>💣 Mines</h2>
+
+<div class="grid" id="mineGrid"></div>
+
+<h3 id="mineMult">1.00x</h3>
+
+<button onclick="cashOutMines()" class="btn">Cashout</button>
+</div>
+
+<!-- 🏦 BANK -->
+<div id="bank" class="section">
+<h2>🏦 Banking</h2>
+
+<form method="POST">
+<input name="amount" placeholder="Deposit">
+<button name="deposit" class="btn">Deposit</button>
+</form>
+
+<form method="POST">
+<input name="withdraw_amount" placeholder="Withdraw">
+<button name="withdraw" class="btn danger">Withdraw</button>
+</form>
+</div>
+
+</div>
+</div>
+
+<script>
+function show(id){
+
+sessionStorage.setItem("section", id);
+
+document.querySelectorAll('.section').forEach(s=>{
+s.classList.remove('active');
+s.style.opacity = 0;
+});
+
+let sec = document.getElementById(id);
+sec.classList.add('active');
+
+setTimeout(()=>{
+sec.style.opacity = 1;
+},100);
+}
+
+
+window.onload = function(){
+
+/* ALWAYS START FROM HOME AFTER LOGIN */
+sessionStorage.removeItem("section");
+
+show("home");
+
+/* Greeting */
+let h=new Date().getHours();
+let g=h<12?"Morning ☀️":h<18?"Afternoon 🌤️":"Evening 🌙";
+document.getElementById("greet").innerText="Good "+g;
+
+}
+
+
+
+
+/* ---------------- 🎲 DICE ---------------- */
+
+/* 🔊 SOUND */
+let rollSound = new Audio("https://www.myinstants.com/media/sounds/dice.mp3");
+let winSound = new Audio("https://www.myinstants.com/media/sounds/win.mp3");
+let loseSound = new Audio("https://www.myinstants.com/media/sounds/fail.mp3");
+
+/* 🎯 SET FACE */
+function setDiceFace(num){
+
+let cube = document.getElementById("diceCube");
+
+let map = {
+1: "rotateX(0deg) rotateY(0deg)",
+2: "rotateX(-90deg)",
+3: "rotateY(90deg)",
+4: "rotateY(-90deg)",
+5: "rotateX(90deg)",
+6: "rotateY(180deg)"
+};
+
+/* spin */
+cube.style.transform = "rotateX(720deg) rotateY(720deg)";
+
+/* land */
+setTimeout(()=>{
+cube.style.transform = map[num];
+},500);
+}
+
+/* 🎲 MAIN GAME */
+async function playDice(){
+
+let cube = document.getElementById("diceCube");
+let resultText = document.getElementById("diceResult");
+
+/* SOUND */
+rollSound.currentTime = 0;
+rollSound.play();
+
+/* SPIN FIRST */
+cube.style.transform = "rotateX(720deg) rotateY(720deg)";
+
+/* WAIT */
+await new Promise(r => setTimeout(r, 800));
+
+/* BACKEND */
+let bet = document.getElementById("bet").value;
+let mult = document.getElementById("mult").value;
+
+let res = await fetch("/play-dice", {
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body: JSON.stringify({bet:bet, mult:mult})
+});
+
+let data = await res.json();
+
+if(data.error){
+resultText.innerText = data.error;
+return;
+}
+
+/* RESULT */
+resultText.innerText = data.result.toUpperCase()+" | "+data.chance+"%";
+
+/* FACE SYNC */
+setDiceFace(data.dice);
+
+/* EFFECT */
+cube.classList.remove("win","lose");
+
+if(data.result === "win"){
+cube.classList.add("win");
+winSound.play();
+}else{
+cube.classList.add("lose");
+loseSound.play();
+}
+
+/* UPDATE BALANCE */
+document.getElementById("balance").innerText = data.balance;
+
+}
+/* ---------------- 💥 CRASH ---------------- */
+/* ---------------- 💥 CLEAN CRASH ---------------- */
+
+/* ---------------- 💥 FIXED CRASH (FULL) ---------------- */
+let autoCash = null;
+let crashRunning = false;
+let crashed = false;
+let t = 0;
+let multiplier = 1;
+let crashPoint = 2;
+
+let canvas = document.getElementById("crashGraph");
+let ctx = canvas.getContext("2d");
+
+let points = [];
+let crashInterval;
+
+/* exponential curve */
+function getMultiplier(time){
+return Math.exp(0.035 * time);
+}
+
+/* draw graph */
+function drawGraph(){
+
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+/* axis */
+ctx.strokeStyle = "#444";
+ctx.lineWidth = 1;
+
+ctx.beginPath();
+ctx.moveTo(0, canvas.height);
+ctx.lineTo(canvas.width, canvas.height);
+ctx.moveTo(0, canvas.height);
+ctx.lineTo(0, 0);
+ctx.stroke();
+
+/* curve */
+ctx.beginPath();
+ctx.moveTo(0, canvas.height);
+
+points.forEach((p,i)=>{
+let x = i * 5;
+let y = canvas.height - (p * 30);
+ctx.lineTo(x, y);
+});
+
+ctx.strokeStyle = "#00ff99";
+ctx.lineWidth = 2;
+ctx.shadowBlur = 0;
+ctx.stroke();
+}
+
+/* START GAME */
+function startCrash(){
+autoCash = parseFloat(document.getElementById("autoCash").value);
+
+/* if empty → disable */
+if(isNaN(autoCash)) autoCash = null;
+if(crashRunning) return;
+
+crashRunning = true;
+crashed = false;
+t = 0;
+points = [];
+
+/* realistic crash */
+crashPoint = Math.pow(1/(1-Math.random()), 0.6);
+
+let el = document.getElementById("crashLive");
+el.style.color = "white";
+
+/* LOOP */
+crashInterval = setInterval(()=>{
+
+t += 1;
+
+/* growth */
+multiplier = getMultiplier(t);
+points.push(multiplier);
+
+/* UI */
+el.innerText = multiplier.toFixed(2) + "x";
+/* 🔥 AUTO CASHOUT */
+if(autoCash && multiplier >= autoCash && crashRunning){
+cashOut();
+return;
+}
+/* graph */
+drawGraph();
+
+/* CRASH */
+if(multiplier >= crashPoint && !crashed){
+
+crashed = true;
+crashRunning = false;
+
+clearInterval(crashInterval);
+
+let bet = document.getElementById("crashBet").value;
+
+/* 🔥 SEND LOSS */
+fetch("/crash-lose", {
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body: JSON.stringify({bet: bet})
+});
+
+el.innerText = "💥 CRASHED @ " + multiplier.toFixed(2)+"x";
+el.style.color = "red";
+
+/* redraw red */
+ctx.strokeStyle = "red";
+drawGraph();
+}
+
+},50);
+}
+
+/* CASHOUT */
+async function cashOut(){
+
+if(!crashRunning) return;
+
+crashRunning = false;
+clearInterval(crashInterval);
+
+let el = document.getElementById("crashLive");
+let bet = document.getElementById("crashBet").value;
+
+/* 🔥 SEND WIN */
+let res = await fetch("/crash-cashout", {
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body: JSON.stringify({
+bet: bet,
+multiplier: multiplier
+})
+});
+
+let data = await res.json();
+
+/* UI */
+el.innerText = "✅ CASHED @ " + multiplier.toFixed(2)+"x";
+el.style.color = "#00ff99";
+
+/* UPDATE BALANCE */
+document.getElementById("balance").innerText = data.balance;
+}
+/* ---------------- 💣 MINES ---------------- */
+let mineMult=1;
+let mineActive=true;
+
+let grid=document.getElementById("mineGrid");
+
+for(let i=0;i<16;i++){
+let cell=document.createElement("div");
+cell.className="cell";
+
+cell.onclick=function(){
+
+if(!mineActive) return;
+
+this.classList.add("clicked");
+
+setTimeout(()=>this.classList.remove("clicked"),150);
+
+if(Math.random()<0.2){
+this.innerText="💣";
+this.style.background="red";
+mineActive=false;
+alert("BOOM 💥");
+}else{
+this.innerText="💎";
+this.style.background="green";
+mineMult+=0.3;
+document.getElementById("mineMult").innerText=mineMult.toFixed(2)+"x";
+}
+
+};
+
+grid.appendChild(cell);
+}
+
+function cashOutMines(){
+if(mineActive){
+alert("Cashed out at "+mineMult.toFixed(2)+"x");
+mineActive=false;
+}
+}
+
+</script>
+
+</body>
+</html>
